@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamond Wipes · Quality Management System</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#fff; --ink:#1b2433; --muted:#5d6b80; --line:#e2e7ee;
+    --nav:#0f2a44; --nav-ink:#c9d6e6; --accent:#1f8a8a; --accent-ink:#fff;
+    --ok:#1e8e4f; --ok-bg:#e5f5ec; --warn:#b26a00; --warn-bg:#fff3dd; --bad:#c0392b; --bad-bg:#fde8e6;
+    --info:#2a62b8; --info-bg:#e8effb; --grey-bg:#eef1f5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--info)}
+  .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  nav{align-self:start;background:var(--nav);color:var(--nav-ink);padding:18px 0;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{padding:0 20px 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:8px}
+  .brand b{display:block;color:#fff;font-size:16px;letter-spacing:.2px}
+  .brand span{font-size:12px;opacity:.75}
+  .navgroup{padding:12px 20px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.55}
+  nav a{display:flex;justify-content:space-between;align-items:center;padding:7px 20px;color:var(--nav-ink);text-decoration:none;border-left:3px solid transparent}
+  nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+  nav a.active{background:rgba(255,255,255,.08);border-left-color:#4fc3c3;color:#fff}
+  nav a .n{font-size:11px;background:rgba(255,255,255,.12);border-radius:10px;padding:0 7px}
+  nav a .n.bad{background:#c0392b;color:#fff}
+  header.top{display:flex;justify-content:space-between;align-items:center;padding:12px 28px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header.top .crumb{color:var(--muted)}
+  header.top select{margin-left:6px}
+  main{padding:24px 28px 60px;max-width:1400px}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:16px;margin:0 0 12px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .grid{display:grid;gap:16px}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+  .kpi{cursor:pointer}
+  .kpi .v{font-size:28px;font-weight:650;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .s{font-size:12px;color:var(--muted)}
+  .kpi .s.bad{color:var(--bad)} .kpi .s.ok{color:var(--ok)}
+  button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:7px;cursor:pointer;text-decoration:none;display:inline-block}
+  button:hover,.btn:hover{border-color:#b9c3d1}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.primary:hover{filter:brightness(1.05)}
+  button.danger{color:var(--bad);border-color:#f0c4bf}
+  button.sm{padding:4px 9px;font-size:12px}
+  input,select,textarea{font:inherit;border:1px solid #cfd7e2;border-radius:7px;padding:7px 9px;background:#fff;color:var(--ink);width:100%}
+  textarea{min-height:72px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid #9fd6d6;border-color:var(--accent)}
+  .filters input,.filters select{width:auto}
+  .filters input[type=search]{min-width:240px}
+  label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--muted);white-space:nowrap}
+  label.chk input{width:auto}
+  table{width:100%;border-collapse:collapse;background:var(--panel)}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:#fafbfd;cursor:pointer;user-select:none;white-space:nowrap}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f6fafb}
+  .tablewrap{border:1px solid var(--line);border-radius:10px;overflow:auto}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;white-space:nowrap}
+  .pill{display:inline-block;padding:1px 9px;border-radius:12px;font-size:12px;font-weight:550;white-space:nowrap;background:var(--grey-bg);color:var(--muted)}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+  .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)}
+  .due.bad{color:var(--bad);font-weight:600} .due.warn{color:var(--warn);font-weight:600}
+  .muted{color:var(--muted)}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  .alert{border-radius:10px;padding:12px 16px;margin-bottom:16px;border:1px solid}
+  .alert.bad{background:var(--bad-bg);border-color:#f3c1bb;color:#7d1f15}
+  .alert.warn{background:var(--warn-bg);border-color:#f1d39a;color:#6b4000}
+  .alert.info{background:var(--info-bg);border-color:#c4d5f2;color:#1d3f78}
+  .bars .bar{display:grid;grid-template-columns:170px 1fr 34px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+  .bars .track{background:var(--grey-bg);border-radius:4px;height:14px;overflow:hidden}
+  .bars .fill{background:var(--accent);height:100%;border-radius:4px}
+  .bars .num{text-align:right;font-variant-numeric:tabular-nums}
+  .detail dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px;margin:0}
+  .detail dl div{padding:9px 0;border-bottom:1px solid var(--line)}
+  .detail dl div.full{grid-column:1/-1}
+  .detail dt{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .detail dd{margin:0;white-space:pre-wrap;word-break:break-word}
+  .hist{font-size:13px}
+  .hist li{margin-bottom:8px}
+  .hist .sig{color:var(--ok);font-weight:600}
+  /* modal */
+  .scrim{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+  .modal{background:#fff;border-radius:12px;width:min(860px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal header h2{margin:0}
+  .modal .body{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+  .modal .body .f.full{grid-column:1/-1}
+  .modal .body label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:550}
+  .modal .body .req::after{content:" *";color:var(--bad)}
+  .modal .body .help{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .modal footer{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+  .modal .err{color:var(--bad);margin-right:auto;font-size:13px}
+  .signbox{grid-column:1/-1;background:var(--ok-bg);border:1px solid #b9e2c9;border-radius:8px;padding:10px 12px;display:none}
+  .signbox.on{display:block}
+  .signbox label{display:flex!important;gap:8px;align-items:flex-start;color:var(--ink)!important;font-size:13px!important}
+  .signbox input{width:auto;margin-top:3px}
+  /* matrix */
+  .matrix th.rot{height:150px;white-space:nowrap;vertical-align:bottom;padding:4px 2px}
+  .matrix th.rot div{transform:rotate(-60deg);transform-origin:left bottom;width:24px;margin-left:12px;font-weight:500;text-transform:none;letter-spacing:0}
+  .matrix td.c{text-align:center;padding:6px 2px;width:34px;font-weight:700}
+  .matrix td.c.cur{color:var(--ok);background:#f2fbf6}
+  .matrix td.c.old{color:var(--warn);background:#fff9ec}
+  .matrix td.c.miss{color:var(--bad);background:#fff4f3}
+  .matrix td.c.na{color:#c5ccd6;cursor:default}
+  .matrix tbody tr{cursor:default}
+  .matrix td.c:not(.na){cursor:pointer}
+  .legend span{margin-right:16px}
+  .manual h2{margin-top:26px}
+  .manual p,.manual li{max-width:900px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .flow span{background:var(--info-bg);color:var(--info);padding:6px 10px;border-radius:7px;font-size:13px}
+  .flow i{color:var(--muted);font-style:normal}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--nav);color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:60;opacity:0;transition:opacity .2s}
+  .toast.on{opacity:1}
+  @media print{nav,header.top,.noprint{display:none!important}.app{display:block}main{padding:0}.card,.tablewrap{border:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav"></nav>
+  <div>
+    <header class="top">
+      <div class="crumb" id="crumb"></div>
+      <div class="row">
+        <span class="muted">Signed in as</span>
+        <select id="userSel" style="width:auto"></select>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   Diamond Wipes QMS — single-file app. Data is stored in this browser
+   (localStorage). Use Settings → Export to back up or move data.
+   ===================================================================== */
+
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+const today = () => { const x = new Date(); x.setHours(0, 0, 0, 0); return x; };
+const rel = n => { const x = today(); x.setDate(x.getDate() + n); return iso(x); };
+const parseD = s => s ? new Date(s + 'T00:00:00') : null;
+const daysUntil = s => s ? Math.round((parseD(s) - today()) / 864e5) : null;
+const fmtD = s => s ? parseD(s).toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}) : '';
+const nowStamp = () => new Date().toISOString();
+const fmtStamp = s => new Date(s).toLocaleString(undefined, {year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+function addBusinessDays(s, n) { const x = parseD(s); let k = 0; while (k < n) { x.setDate(x.getDate() + 1); const w = x.getDay(); if (w !== 0 && w !== 6) k++; } return iso(x); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+
+// ---------- reference data ----------
+const DEPTS = ['QA/QC', 'Production', 'Warehouse', 'Maintenance', 'Regulatory', 'Management'];
+const LINES = ['Line 1', 'Line 2', 'Line 3', 'Line 4'];
+// Finished product specifications used for batch release (edit to match your approved specs).
+const PRODUCTS = [
+  {name:'Baby Wipes – Fragrance Free',     ph:[4.0, 5.5], addOn:[280, 340], count:72,  tamc:100,  cat:'ISO 17516 Cat. 1'},
+  {name:'Makeup Remover Wipes',            ph:[4.5, 6.5], addOn:[300, 380], count:25,  tamc:100,  cat:'ISO 17516 Cat. 1 (eye area)'},
+  {name:'Facial Cleansing Wipes',          ph:[4.5, 6.0], addOn:[280, 360], count:30,  tamc:1000, cat:'ISO 17516 Cat. 2'},
+  {name:'Hand Sanitizing Wipes (OTC)',     ph:[5.0, 7.5], addOn:[250, 320], count:40,  tamc:1000, cat:'OTC drug – 21 CFR 211'},
+  {name:'Antibacterial Body Wipes (OTC)',  ph:[4.0, 6.0], addOn:[260, 330], count:20,  tamc:1000, cat:'OTC drug – 21 CFR 211'},
+  {name:'Pet Grooming Wipes',              ph:[5.0, 7.0], addOn:[250, 330], count:100, tamc:1000, cat:'Non-cosmetic'},
+];
+const PRODUCT_NAMES = PRODUCTS.map(p => p.name);
+
+// ---------- module definitions ----------
+// field: k key, l label, t type (text|textarea|select|date|number|user|ref), o options, req, full, help, ref (module keys)
+const MODULES = {
+  docs: {
+    name:'Document Control', singular:'Document', idFrom:'docNo',
+    statuses:['Draft', 'In Review', 'Approved', 'Effective', 'Obsolete'], closed:['Obsolete'],
+    sign:['Approved', 'Effective'], due:'nextReview', dueLabel:'review',
+    fields:[
+      {k:'docNo', l:'Document number', t:'text', req:1, help:'e.g. SOP-QA-005. Cannot be changed later.'},
+      {k:'rev', l:'Revision', t:'text', req:1},
+      {k:'title', l:'Title', t:'text', req:1, full:1},
+      {k:'type', l:'Type', t:'select', o:['Quality Manual', 'Policy', 'SOP', 'Work Instruction', 'Specification', 'Form', 'Master Batch Record']},
+      {k:'dept', l:'Owning department', t:'select', o:DEPTS},
+      {k:'appliesTo', l:'Training required for', t:'select', o:['All', ...DEPTS], help:'Drives the training matrix.'},
+      {k:'owner', l:'Document owner', t:'user'},
+      {k:'effective', l:'Effective date', t:'date'},
+      {k:'nextReview', l:'Next periodic review', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+      {k:'summary', l:'Purpose / change summary', t:'textarea', full:1},
+    ],
+    cols:['id', 'title', 'type', 'rev', 'appliesTo', 'status', 'owner', 'nextReview'],
+  },
+  ncr: {
+    name:'Nonconformances', singular:'NCR', prefix:'NCR',
+    statuses:['Open', 'Investigation', 'Pending Disposition', 'Closed'], closed:['Closed'], sign:['Closed'], due:'due',
+    fields:[
+      {k:'title', l:'Short description', t:'text', req:1, full:1},
+      {k:'found', l:'Date found', t:'date', req:1},
+      {k:'severity', l:'Severity', t:'select', o:['Minor', 'Major', 'Critical'], req:1},
+      {k:'product', l:'Product / material', t:'select', o:[...PRODUCT_NAMES, 'Raw material / component', 'N/A']},
+      {k:'lot', l:'Lot / batch no.', t:'text'},
+      {k:'category', l:'Defect category', t:'select', o:['Lotion add-on', 'Seal integrity', 'Foreign matter', 'Labeling & coding', 'Count', 'Microbiological', 'pH / chemistry', 'Raw material', 'Packaging component', 'Documentation / GDP'], req:1},
+      {k:'qty', l:'Quantity affected', t:'text'},
+      {k:'description', l:'What happened', t:'textarea', req:1, full:1},
+      {k:'containment', l:'Immediate containment (hold, segregate, label)', t:'textarea', full:1},
+      {k:'disposition', l:'Disposition', t:'select', o:['Pending', 'Use as is', 'Rework', 'Reject / destroy', 'Return to supplier']},
+      {k:'owner', l:'Owner', t:'user'},
+      {k:'due', l:'Due date', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'title', 'product', 'lot', 'category', 'severity', 'status', 'due'],
+  },
+  capa: {
+    name:'CAPA', singular:'CAPA', prefix:'CAPA',
+    statuses:['Open', 'Root Cause Investigation', 'Action Plan', 'Implementation', 'Effectiveness Check', 'Closed'], closed:['Closed'], sign:['Closed'], due:'due',
+    fields:[
+      {k:'title', l:'Title', t:'text', req:1, full:1},
+      {k:'source', l:'Source', t:'select', o:['NCR', 'Complaint', 'Audit finding', 'Change control', 'Trend / management review', 'Other']},
+      {k:'sourceRef', l:'Source record', t:'ref', ref:['ncr', 'complaint', 'audit', 'change']},
+      {k:'priority', l:'Priority', t:'select', o:['Low', 'Medium', 'High']},
+      {k:'owner', l:'Owner', t:'user', req:1},
+      {k:'problem', l:'Problem statement', t:'textarea', req:1, full:1},
+      {k:'rcMethod', l:'Root cause method', t:'select', o:['5 Whys', 'Fishbone (6M)', 'FMEA', 'Fault tree', 'Other']},
+      {k:'rcCategory', l:'Root cause category (6M)', t:'select', o:['Man', 'Machine', 'Method', 'Material', 'Measurement', 'Environment']},
+      {k:'rootCause', l:'Root cause', t:'textarea', full:1},
+      {k:'correction', l:'Correction (fix the immediate problem)', t:'textarea', full:1},
+      {k:'corrective', l:'Corrective action (prevent recurrence)', t:'textarea', full:1},
+      {k:'preventive', l:'Preventive action (other products / lines)', t:'textarea', full:1},
+      {k:'due', l:'Due date', t:'date', req:1},
+      {k:'effDate', l:'Effectiveness check date', t:'date'},
+      {k:'effResult', l:'Effectiveness result', t:'select', o:['Pending', 'Effective', 'Not effective – reopen']},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'title', 'source', 'priority', 'owner', 'status', 'due'],
+  },
+  complaint: {
+    name:'Complaints', singular:'Complaint', prefix:'CMP',
+    statuses:['Open', 'Investigation', 'Awaiting Response', 'Closed'], closed:['Closed'], sign:['Closed'], due:'due',
+    fields:[
+      {k:'title', l:'Summary', t:'text', req:1, full:1},
+      {k:'received', l:'Date received', t:'date', req:1},
+      {k:'channel', l:'Channel', t:'select', o:['Retailer / customer', 'Consumer – phone', 'Consumer – email / web', 'Distributor', 'Online marketplace']},
+      {k:'customer', l:'Customer / complainant', t:'text'},
+      {k:'product', l:'Product', t:'select', o:PRODUCT_NAMES, req:1},
+      {k:'lot', l:'Lot no.', t:'text'},
+      {k:'category', l:'Category', t:'select', o:['Dry wipes / low lotion', 'Foreign matter', 'Odor / fragrance', 'Discoloration', 'Packaging / seal failure', 'Count short', 'Label / coding', 'Adverse event (skin reaction)', 'Other'], req:1},
+      {k:'serious', l:'Serious adverse event? (MoCRA)', t:'select', o:['No', 'Yes'], help:'Serious AEs must be reported to FDA within 15 business days of receipt.'},
+      {k:'description', l:'Complaint details', t:'textarea', full:1},
+      {k:'investigation', l:'Investigation (retain sample, batch record review)', t:'textarea', full:1},
+      {k:'response', l:'Response to customer', t:'textarea', full:1},
+      {k:'capa', l:'Linked CAPA', t:'ref', ref:['capa']},
+      {k:'owner', l:'Owner', t:'user'},
+      {k:'due', l:'Response due', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'received', 'title', 'product', 'category', 'status', 'due'],
+  },
+  lot: {
+    name:'Batch Release', singular:'Lot', idFrom:'lot',
+    statuses:['Pending Results', 'Quarantine', 'Released', 'Rejected'], closed:['Released', 'Rejected'], sign:['Released', 'Rejected'],
+    fields:[
+      {k:'lot', l:'Lot number', t:'text', req:1, help:'Cannot be changed later.'},
+      {k:'product', l:'Product', t:'select', o:PRODUCT_NAMES, req:1},
+      {k:'mfgDate', l:'Manufacture date', t:'date', req:1},
+      {k:'line', l:'Line', t:'select', o:LINES},
+      {k:'ph', l:'Lotion pH', t:'number'},
+      {k:'addOn', l:'Lotion add-on (%)', t:'number'},
+      {k:'count', l:'Wipe count per pack (min)', t:'number'},
+      {k:'seal', l:'Seal / leak test', t:'select', o:['', 'Pass', 'Fail']},
+      {k:'tamc', l:'Total aerobic count (cfu/g)', t:'number'},
+      {k:'pathogens', l:'Specified organisms (E. coli, P. aeruginosa, S. aureus, C. albicans)', t:'select', o:['', 'Absent', 'Detected'], full:1},
+      {k:'reviewer', l:'QA reviewer', t:'user'},
+      {k:'status', l:'Disposition', t:'status'},
+      {k:'notes', l:'Notes', t:'textarea', full:1},
+    ],
+    cols:['id', 'product', 'mfgDate', 'line', 'spec', 'status'],
+    label:r => r.product,
+    computed:{spec:{l:'Spec check', f:r => { const e = evalLot(r); return e.pending ? '<span class="pill">Results pending</span>' : e.fails.length ? `<span class="pill bad">OOS: ${esc(e.fails.join(', '))}</span>` : '<span class="pill ok">Within spec</span>'; }}},
+  },
+  change: {
+    name:'Change Control', singular:'Change', prefix:'CC',
+    statuses:['Proposed', 'Under Review', 'Approved', 'Implemented', 'Closed', 'Rejected'], closed:['Closed', 'Rejected'], sign:['Approved', 'Closed', 'Rejected'], due:'due',
+    fields:[
+      {k:'title', l:'Change title', t:'text', req:1, full:1},
+      {k:'type', l:'Change type', t:'select', o:['Formula', 'Process', 'Equipment', 'Supplier / material', 'Packaging / labeling', 'Document', 'Facility']},
+      {k:'risk', l:'Risk level', t:'select', o:['Low', 'Medium', 'High']},
+      {k:'requester', l:'Requested by', t:'user'},
+      {k:'owner', l:'Change owner', t:'user'},
+      {k:'reason', l:'Reason for change', t:'textarea', full:1},
+      {k:'impact', l:'Impact assessment (validation, stability, regulatory, labeling, training)', t:'textarea', full:1},
+      {k:'due', l:'Target implementation', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'title', 'type', 'risk', 'owner', 'status', 'due'],
+  },
+  supplier: {
+    name:'Suppliers', singular:'Supplier', prefix:'SUP',
+    statuses:['Pending Qualification', 'Approved', 'Conditional', 'Disqualified'], closed:['Disqualified'], sign:['Approved', 'Disqualified'], due:'nextAudit', dueLabel:'audit',
+    fields:[
+      {k:'name', l:'Supplier name', t:'text', req:1, full:1},
+      {k:'material', l:'Material / service', t:'select', o:['Nonwoven substrate', 'Lotion raw material', 'Fragrance', 'Active ingredient (OTC)', 'Primary packaging – film', 'Closure / lid', 'Secondary packaging', 'Contract lab / service']},
+      {k:'risk', l:'Risk', t:'select', o:['Low', 'Medium', 'High']},
+      {k:'contact', l:'Contact', t:'text'},
+      {k:'coa', l:'COA required each lot', t:'select', o:['Yes', 'No']},
+      {k:'score', l:'Scorecard (0–100)', t:'number'},
+      {k:'lastAudit', l:'Last audit / questionnaire', t:'date'},
+      {k:'nextAudit', l:'Next re-evaluation', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+      {k:'notes', l:'Notes', t:'textarea', full:1},
+    ],
+    cols:['id', 'name', 'material', 'risk', 'score', 'status', 'nextAudit'],
+  },
+  audit: {
+    name:'Audits', singular:'Audit', prefix:'AUD',
+    statuses:['Planned', 'In Progress', 'Findings Open', 'Closed'], closed:['Closed'], sign:['Closed'], due:'due',
+    fields:[
+      {k:'title', l:'Audit title / scope', t:'text', req:1, full:1},
+      {k:'type', l:'Type', t:'select', o:['Internal', 'Supplier', 'Customer', 'Certification', 'Regulatory (FDA)']},
+      {k:'standard', l:'Criteria', t:'select', o:['ISO 22716 (Cosmetic GMP)', '21 CFR 210/211 (OTC drug cGMP)', 'MoCRA', 'ISO 9001:2015', 'Customer requirements', 'Internal procedures']},
+      {k:'auditor', l:'Lead auditor', t:'text'},
+      {k:'date', l:'Audit date', t:'date'},
+      {k:'major', l:'Major findings', t:'number'},
+      {k:'minor', l:'Minor findings', t:'number'},
+      {k:'obs', l:'Observations', t:'number'},
+      {k:'summary', l:'Summary', t:'textarea', full:1},
+      {k:'due', l:'Findings closure due', t:'date'},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'title', 'type', 'date', 'major', 'minor', 'status', 'due'],
+  },
+  training: {
+    name:'Training Records', singular:'Training record', prefix:'TRN',
+    statuses:['Complete'], closed:['Complete'],
+    fields:[
+      {k:'person', l:'Employee', t:'user', req:1},
+      {k:'doc', l:'Document', t:'ref', ref:['docs'], req:1},
+      {k:'rev', l:'Revision trained', t:'text', req:1},
+      {k:'date', l:'Date', t:'date', req:1},
+      {k:'trainer', l:'Trainer', t:'user'},
+      {k:'method', l:'Method', t:'select', o:['Read & understand', 'Classroom', 'On-the-job', 'Assessment']},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'person', 'doc', 'rev', 'date', 'method'],
+    label:r => `${r.person} – ${r.doc}`,
+  },
+  people: {
+    name:'Personnel', singular:'Person', prefix:'EMP',
+    statuses:['Active', 'Inactive'], closed:['Inactive'],
+    fields:[
+      {k:'name', l:'Name', t:'text', req:1},
+      {k:'role', l:'Job title', t:'text'},
+      {k:'dept', l:'Department', t:'select', o:DEPTS, req:1},
+      {k:'status', l:'Status', t:'status'},
+    ],
+    cols:['id', 'name', 'role', 'dept', 'status'],
+  },
+};
+const COMMON_LABELS = {id:'ID'};
+const NAV = [
+  ['Overview', [['dashboard', 'Dashboard'], ['manual', 'Quality Manual']]],
+  ['Quality records', [['m/ncr', 'Nonconformances'], ['m/capa', 'CAPA'], ['m/complaint', 'Complaints'], ['m/lot', 'Batch Release'], ['m/change', 'Change Control']]],
+  ['Documents & training', [['m/docs', 'Document Control'], ['matrix', 'Training Matrix'], ['m/training', 'Training Records']]],
+  ['Suppliers & audits', [['m/supplier', 'Suppliers'], ['m/audit', 'Audits']]],
+  ['Admin', [['m/people', 'Personnel'], ['log', 'Audit Trail'], ['settings', 'Settings']]],
+];
+
+// ---------- domain logic ----------
+function evalLot(r) {
+  const p = PRODUCTS.find(x => x.name === r.product);
+  const fails = []; const has = v => v !== '' && v != null;
+  const need = ['ph', 'addOn', 'count', 'seal', 'tamc', 'pathogens'];
+  const pending = need.some(k => !has(r[k]));
+  if (p) {
+    if (has(r.ph) && (+r.ph < p.ph[0] || +r.ph > p.ph[1])) fails.push('pH');
+    if (has(r.addOn) && (+r.addOn < p.addOn[0] || +r.addOn > p.addOn[1])) fails.push('add-on');
+    if (has(r.count) && +r.count < p.count) fails.push('count');
+    if (has(r.tamc) && +r.tamc > p.tamc) fails.push('TAMC');
+  }
+  if (r.seal === 'Fail') fails.push('seal');
+  if (r.pathogens === 'Detected') fails.push('pathogens');
+  return {fails, pending: pending && !fails.length, spec: p};
+}
+const isClosed = (mk, r) => MODULES[mk].closed.includes(r.status);
+function dueInfo(mk, r) {
+  const m = MODULES[mk]; if (!m.due || isClosed(mk, r) || !r[m.due]) return null;
+  const n = daysUntil(r[m.due]); return {n, date:r[m.due], cls: n < 0 ? 'bad' : n <= 14 ? 'warn' : ''};
+}
+function mocraDeadline(r) { return r.category === 'Adverse event (skin reaction)' && r.serious === 'Yes' && r.received ? addBusinessDays(r.received, 15) : null; }
+const recs = mk => DB.records[mk] || (DB.records[mk] = []);
+const find = (mk, id) => recs(mk).find(r => r.id === id);
+const findAny = id => { for (const mk in MODULES) { const r = find(mk, id); if (r) return [mk, r]; } return [null, null]; };
+const label = (mk, r) => MODULES[mk].label ? MODULES[mk].label(r) : (r.title || r.name || r.id);
+const activePeople = () => recs('people').filter(p => p.status !== 'Inactive');
+
+// training requirements
+function trainingStatus(person, doc) {
+  if (!(doc.appliesTo === 'All' || doc.appliesTo === person.dept)) return 'na';
+  const tr = recs('training').filter(t => t.person === person.name && t.doc === doc.id);
+  if (tr.some(t => t.rev === doc.rev)) return 'cur';
+  return tr.length ? 'old' : 'miss';
+}
+function trainingCompliance() {
+  let req = 0, cur = 0;
+  const docs = recs('docs').filter(d => d.status === 'Effective');
+  for (const p of activePeople()) for (const d of docs) { const s = trainingStatus(p, d); if (s !== 'na') { req++; if (s === 'cur') cur++; } }
+  return {req, cur, pct: req ? Math.round(cur / req * 100) : 100};
+}
+
+// ---------- storage ----------
+const KEY = 'diamond-wipes-qms-v1';
+let DB;
+function load() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.records) return j; } catch (e) {} return seed(); }
+function persist() { localStorage.setItem(KEY, JSON.stringify(DB)); }
+function nextId(mk) {
+  const y = new Date().getFullYear(); const m = MODULES[mk];
+  DB.counters[mk] = (DB.counters[mk] || 0) + 1;
+  return mk === 'people' || mk === 'supplier' ? `${m.prefix}-${String(DB.counters[mk]).padStart(3, '0')}` : `${m.prefix}-${y}-${String(DB.counters[mk]).padStart(3, '0')}`;
+}
+function logEvent(e) { DB.audit.push({ts:nowStamp(), user:DB.settings.user, ...e}); }
+
+// ---------- seed (sample data, dates relative to today) ----------
+function seed() {
+  DB = {records:{}, counters:{}, audit:[], settings:{user:'Maria Santos'}};
+  const add = (mk, o, by = 'System (sample data)') => {
+    const m = MODULES[mk]; const r = {...o}; r.id = m.idFrom ? r[m.idFrom] : nextId(mk);
+    r.status = r.status || m.statuses[0]; recs(mk).push(r);
+    DB.audit.push({ts:nowStamp(), user:by, module:mk, id:r.id, action:'Created'}); return r;
+  };
+  [['Maria Santos', 'QA Manager', 'QA/QC'], ['David Chen', 'QC Supervisor', 'QA/QC'], ['Priya Nair', 'Microbiologist', 'QA/QC'], ['Rachel Kim', 'Regulatory Affairs Specialist', 'Regulatory'],
+   ['James Walker', 'Production Manager', 'Production'], ['Luis Hernandez', 'Line Lead – Line 2', 'Production'], ['Angela Brooks', 'Machine Operator', 'Production'], ['Tomás Reyes', 'Compounding Technician', 'Production'],
+   ['Kevin Tran', 'Warehouse Lead', 'Warehouse'], ['Samuel Okafor', 'Maintenance Technician', 'Maintenance'], ['Linda Park', 'Plant Manager', 'Management']]
+    .forEach(([name, role, dept]) => add('people', {name, role, dept, status:'Active'}));
+
+  const docs = [
+    ['QM-001', 'Quality Manual', 'Quality Manual', 'QA/QC', 'All', 'C'],
+    ['POL-001', 'Quality Policy & Objectives', 'Policy', 'Management', 'All', 'B'],
+    ['SOP-GMP-001', 'GMP, Gowning & Personal Hygiene', 'SOP', 'QA/QC', 'All', 'D'],
+    ['SOP-QA-001', 'Document & Record Control', 'SOP', 'QA/QC', 'QA/QC', 'C'],
+    ['SOP-QA-002', 'Corrective and Preventive Action (CAPA)', 'SOP', 'QA/QC', 'QA/QC', 'B'],
+    ['SOP-QA-003', 'Control of Nonconforming Product', 'SOP', 'QA/QC', 'All', 'C'],
+    ['SOP-QA-004', 'Complaint Handling & Adverse Event Reporting', 'SOP', 'Regulatory', 'QA/QC', 'B'],
+    ['SOP-QA-005', 'Change Control', 'SOP', 'QA/QC', 'Management', 'A'],
+    ['SOP-QC-010', 'Finished Product Sampling & Release Testing', 'SOP', 'QA/QC', 'QA/QC', 'E'],
+    ['SOP-QC-011', 'Microbiological Testing of Lotions & Finished Wipes', 'SOP', 'QA/QC', 'QA/QC', 'C'],
+    ['SOP-PR-020', 'Lotion Compounding & Batch Records', 'SOP', 'Production', 'Production', 'D'],
+    ['SOP-PR-021', 'Wet Wipe Converting & Packaging Line Operation', 'SOP', 'Production', 'Production', 'C'],
+    ['SOP-PR-022', 'Line Clearance', 'SOP', 'Production', 'Production', 'B'],
+    ['SOP-SAN-001', 'Cleaning & Sanitation of Process Equipment', 'SOP', 'Production', 'Production', 'C'],
+    ['SOP-WH-030', 'Receiving, Sampling & Quarantine of Materials', 'SOP', 'Warehouse', 'Warehouse', 'B'],
+    ['SOP-MT-040', 'Preventive Maintenance & Calibration', 'SOP', 'Maintenance', 'Maintenance', 'B'],
+    ['SPEC-FP-001', 'Finished Product Specifications – Wet Wipes', 'Specification', 'QA/QC', 'QA/QC', 'F'],
+  ];
+  const owners = {'QA/QC':'Maria Santos', Production:'James Walker', Warehouse:'Kevin Tran', Maintenance:'Samuel Okafor', Regulatory:'Rachel Kim', Management:'Linda Park'};
+  docs.forEach(([docNo, title, type, dept, appliesTo, rev], i) => add('docs', {docNo, title, type, dept, appliesTo, rev, owner:owners[dept], status:'Effective',
+    effective:rel(-400 + i * 19), nextReview:rel(i === 9 ? -6 : i === 4 ? 12 : 25 + i * 31), summary:''}));
+  add('docs', {docNo:'SOP-QC-012', title:'Retain Sample Program', type:'SOP', dept:'QA/QC', appliesTo:'QA/QC', rev:'A', owner:'David Chen', status:'In Review', summary:'New SOP: retain one unit per lot for shelf life + 1 year.'});
+
+  // training records: deterministic pseudo-random coverage
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const prevRev = r => r === 'A' ? null : String.fromCharCode(r.charCodeAt(0) - 1);
+  for (const p of recs('people')) for (const d of recs('docs').filter(x => x.status === 'Effective')) {
+    if (trainingStatus(p, d) === 'na') continue;
+    const x = rnd();
+    if (x < 0.82) add('training', {person:p.name, doc:d.id, rev:d.rev, date:rel(-Math.floor(rnd() * 300) - 5), trainer:'Maria Santos', method:x < 0.5 ? 'Read & understand' : 'Classroom', status:'Complete'});
+    else if (x < 0.93 && prevRev(d.rev)) add('training', {person:p.name, doc:d.id, rev:prevRev(d.rev), date:rel(-500), trainer:'Maria Santos', method:'Classroom', status:'Complete'});
+  }
+
+  const sup = [
+    ['Westbrook Nonwovens', 'Nonwoven substrate', 'High', 'Approved', 88, -200, 165],
+    ['Coastal Specialty Chemicals', 'Lotion raw material', 'Medium', 'Approved', 92, -120, 245],
+    ['AromaCraft Fragrances', 'Fragrance', 'Medium', 'Conditional', 71, -60, 30],
+    ['Sierra Ethanol (USP)', 'Active ingredient (OTC)', 'High', 'Approved', 95, -300, -12],
+    ['FlexPak Films', 'Primary packaging – film', 'Medium', 'Approved', 84, -150, 215],
+    ['Ridgeline Closures', 'Closure / lid', 'Low', 'Pending Qualification', null, null, 20],
+    ['Valley Corrugated', 'Secondary packaging', 'Low', 'Approved', 90, -330, 35],
+    ['BioVerify Labs', 'Contract lab / service', 'High', 'Approved', 93, -90, 275],
+  ];
+  sup.forEach(([name, material, risk, status, score, la, na]) => add('supplier', {name, material, risk, status, score:score ?? '', coa:material.includes('Secondary') ? 'No' : 'Yes', lastAudit:la == null ? '' : rel(la), nextAudit:rel(na), contact:''}));
+
+  // lots
+  const L = (lot, product, d, line, ph, addOn, count, seal, tamc, pathogens, status, notes = '') => add('lot', {lot, product, mfgDate:rel(d), line, ph, addOn, count, seal, tamc, pathogens, status, reviewer:status === 'Released' || status === 'Rejected' ? 'David Chen' : '', notes});
+  L('BW24-1101', 'Baby Wipes – Fragrance Free', -34, 'Line 1', 4.8, 312, 72, 'Pass', 10, 'Absent', 'Released');
+  L('MR24-1102', 'Makeup Remover Wipes', -31, 'Line 3', 5.6, 344, 25, 'Pass', 10, 'Absent', 'Released');
+  L('HS24-1103', 'Hand Sanitizing Wipes (OTC)', -29, 'Line 4', 6.4, 288, 40, 'Pass', 10, 'Absent', 'Released');
+  L('BW24-1104', 'Baby Wipes – Fragrance Free', -26, 'Line 2', 4.9, 262, 72, 'Pass', 20, 'Absent', 'Rejected', 'Low add-on. See NCR.');
+  L('FC24-1105', 'Facial Cleansing Wipes', -22, 'Line 3', 5.2, 318, 30, 'Pass', 40, 'Absent', 'Released');
+  L('AB24-1106', 'Antibacterial Body Wipes (OTC)', -19, 'Line 4', 5.1, 301, 20, 'Pass', 10, 'Absent', 'Released');
+  L('PW24-1107', 'Pet Grooming Wipes', -15, 'Line 1', 6.1, 296, 100, 'Pass', 90, 'Absent', 'Released');
+  L('BW24-1108', 'Baby Wipes – Fragrance Free', -12, 'Line 2', 4.7, 305, 72, 'Pass', 230, 'Absent', 'Quarantine', 'TAMC OOS. Retest and investigation in progress.');
+  L('MR24-1109', 'Makeup Remover Wipes', -8, 'Line 3', 5.8, 351, 25, 'Pass', 10, 'Absent', 'Released');
+  L('HS24-1110', 'Hand Sanitizing Wipes (OTC)', -5, 'Line 4', 6.6, 279, 40, 'Pass', 10, 'Absent', 'Released');
+  L('FC24-1111', 'Facial Cleansing Wipes', -3, 'Line 3', 5.0, 322, 30, 'Pass', '', '', 'Pending Results', 'Micro due in 2 days (5-day incubation).');
+  L('BW24-1112', 'Baby Wipes – Fragrance Free', -1, 'Line 2', 4.9, 309, 72, '', '', '', 'Pending Results');
+
+  // NCRs
+  const n1 = add('ncr', {title:'Low lotion add-on on Line 2 – lot BW24-1104', found:rel(-26), severity:'Major', product:'Baby Wipes – Fragrance Free', lot:'BW24-1104', category:'Lotion add-on', qty:'1,840 cases', description:'In-process checks showed add-on of 255–268% against a spec of 280–340%. Lotion pump flow alarm was acknowledged but not escalated.', containment:'Lot placed on QA hold, cases labeled and moved to the reject cage.', disposition:'Reject / destroy', owner:'James Walker', due:rel(-5), status:'Closed'});
+  const n2 = add('ncr', {title:'TAMC out of specification – lot BW24-1108', found:rel(-7), severity:'Critical', product:'Baby Wipes – Fragrance Free', lot:'BW24-1108', category:'Microbiological', qty:'2,100 cases', description:'Finished product TAMC 230 cfu/g (limit ≤100 cfu/g, ISO 17516 Cat. 1). Specified organisms absent.', containment:'Lot quarantined. Lotion tank T-3 and Line 2 lotion transfer lines swabbed. Retains pulled for retest.', disposition:'Pending', owner:'Priya Nair', due:rel(7), status:'Investigation'});
+  add('ncr', {title:'Channel leaks in pack seal – Line 3', found:rel(-18), severity:'Major', product:'Makeup Remover Wipes', lot:'MR24-1102', category:'Seal integrity', qty:'36 packs found in hourly checks', description:'Dye leak test failed on 3 of 20 packs at 14:00. Jaw temperature drifted 8°C below setpoint.', containment:'Product from 12:00–14:00 segregated and 100% inspected; 36 rejects removed.', disposition:'Rework', owner:'Luis Hernandez', due:rel(-9), status:'Closed'});
+  add('ncr', {title:'Nonwoven roll basis weight below spec', found:rel(-10), severity:'Minor', product:'Raw material / component', lot:'WB-77812', category:'Raw material', qty:'4 rolls', description:'Incoming inspection measured 38 gsm against 40 ± 2 gsm spec. The COA reported 40.5 gsm.', containment:'Rolls on hold in quarantine bay B.', disposition:'Return to supplier', owner:'Kevin Tran', due:rel(4), status:'Pending Disposition'});
+  add('ncr', {title:'Lot code illegible on lid label', found:rel(-4), severity:'Minor', product:'Hand Sanitizing Wipes (OTC)', lot:'HS24-1110', category:'Labeling & coding', qty:'~250 packs', description:'Inkjet coder printhead clogged; lot/expiry partially printed.', containment:'Affected packs pulled and re-coded under supervision.', disposition:'Rework', owner:'Luis Hernandez', due:rel(-1), status:'Open'});
+  add('ncr', {title:'Fragrance received without COA', found:rel(-2), severity:'Minor', product:'Raw material / component', lot:'FR-2291', category:'Documentation / GDP', qty:'2 drums', description:'Drums of fragrance arrived without a certificate of analysis.', containment:'Held in quarantine until the COA is received.', disposition:'Pending', owner:'Kevin Tran', due:rel(5), status:'Open'});
+
+  // Complaints
+  const c = (o) => add('complaint', o);
+  const c1 = c({title:'Wipes dry at top of pack', received:rel(-150), channel:'Consumer – email / web', customer:'Consumer', product:'Baby Wipes – Fragrance Free', lot:'BW24-0711', category:'Dry wipes / low lotion', serious:'No', owner:'David Chen', due:rel(-140), status:'Closed', response:'Replacement sent; explained lid reseal.'});
+  c({title:'Lid does not stay closed', received:rel(-120), channel:'Retailer / customer', customer:'Regional retailer', product:'Facial Cleansing Wipes', lot:'FC24-0802', category:'Packaging / seal failure', serious:'No', owner:'David Chen', due:rel(-110), status:'Closed'});
+  c({title:'Strong chemical odor', received:rel(-95), channel:'Consumer – phone', customer:'Consumer', product:'Makeup Remover Wipes', lot:'MR24-0820', category:'Odor / fragrance', serious:'No', owner:'David Chen', due:rel(-85), status:'Closed'});
+  c({title:'Redness around eyes after use', received:rel(-70), channel:'Consumer – email / web', customer:'Consumer', product:'Makeup Remover Wipes', lot:'MR24-0905', category:'Adverse event (skin reaction)', serious:'No', owner:'Rachel Kim', due:rel(-60), status:'Closed', investigation:'Batch record and retains reviewed: within spec. Non-serious AE logged in AE file.'});
+  c({title:'Black specks on wipe', received:rel(-45), channel:'Online marketplace', customer:'Marketplace buyer', product:'Pet Grooming Wipes', lot:'PW24-0930', category:'Foreign matter', serious:'No', owner:'David Chen', due:rel(-35), status:'Closed'});
+  const c6 = c({title:'Pack contained 64 wipes instead of 72', received:rel(-20), channel:'Retailer / customer', customer:'National drugstore chain', product:'Baby Wipes – Fragrance Free', lot:'BW24-1101', category:'Count short', serious:'No', owner:'David Chen', due:rel(3), status:'Investigation'});
+  c({title:'Several packs dried out on shelf', received:rel(-9), channel:'Retailer / customer', customer:'Regional retailer', product:'Facial Cleansing Wipes', lot:'FC24-1105', category:'Packaging / seal failure', serious:'No', owner:'David Chen', due:rel(12), status:'Open'});
+  c({title:'Blistering rash on hands, urgent care visit', received:rel(-3), channel:'Consumer – phone', customer:'Consumer', product:'Hand Sanitizing Wipes (OTC)', lot:'HS24-1103', category:'Adverse event (skin reaction)', serious:'Yes', description:'Consumer reports blistering on both hands after 2 days of use; treated at urgent care. Medical records requested.', owner:'Rachel Kim', due:rel(8), status:'Investigation'});
+
+  // CAPAs
+  add('capa', {title:'Prevent low lotion add-on on Line 2', source:'NCR', sourceRef:n1.id, priority:'High', owner:'James Walker', problem:'Lot BW24-1104 rejected for low add-on after a pump flow alarm was not escalated.', rcMethod:'5 Whys', rcCategory:'Method', rootCause:'Alarm response was not in the line SOP, and the operator was not trained on the escalation limits.', correction:'Lot rejected and destroyed.', corrective:'Add alarm response matrix to SOP-PR-021 rev D. Interlock line stop on low-flow alarm > 60 s.', preventive:'Apply the same interlock to Lines 1, 3 and 4.', due:rel(-3), effDate:rel(27), effResult:'Pending', status:'Effectiveness Check'});
+  add('capa', {title:'Microbial control of Line 2 lotion system', source:'NCR', sourceRef:n2.id, priority:'High', owner:'Priya Nair', problem:'Finished-product TAMC 230 cfu/g on lot BW24-1108.', rcMethod:'Fishbone (6M)', rcCategory:'Environment', rootCause:'Under investigation. A dead leg in the T-3 transfer line is suspected.', due:rel(21), effResult:'Pending', status:'Root Cause Investigation'});
+  add('capa', {title:'Wipe count verification', source:'Complaint', sourceRef:c6.id, priority:'Medium', owner:'Luis Hernandez', problem:'Customer complaint of 64 wipes in a 72-count pack.', rcMethod:'5 Whys', rcCategory:'Machine', due:rel(-2), effResult:'Pending', status:'Action Plan'});
+  const cp4 = add('capa', {title:'Improve pack reseal performance', source:'Complaint', sourceRef:c1.id, priority:'Medium', owner:'David Chen', problem:'Trend of dry-wipe complaints linked to label reseal adhesion.', rcMethod:'5 Whys', rcCategory:'Material', rootCause:'Reseal label adhesive weakened by lotion migration on the pack surface.', corrective:'Qualified alternate adhesive; updated packaging spec.', due:rel(-60), effDate:rel(-10), effResult:'Effective', status:'Closed'});
+  c1.capa = cp4.id;
+  add('capa', {title:'Close supplier COA gaps', source:'Trend / management review', priority:'Low', owner:'Kevin Tran', problem:'3 deliveries this quarter arrived without a COA.', due:rel(40), effResult:'Pending', status:'Open'});
+
+  // Audits
+  add('audit', {title:'Internal audit – Document & record control', type:'Internal', standard:'ISO 22716 (Cosmetic GMP)', auditor:'Rachel Kim', date:rel(-80), major:0, minor:2, obs:3, due:rel(-50), status:'Closed', summary:'Minor: obsolete forms at Line 1 workstation; uncontrolled copy of SOP-PR-020.'});
+  add('audit', {title:'Internal audit – Production Lines 2 & 3', type:'Internal', standard:'21 CFR 210/211 (OTC drug cGMP)', auditor:'Maria Santos', date:rel(-21), major:1, minor:3, obs:2, due:rel(9), status:'Findings Open', summary:'Major: line clearance not documented for 2 changeovers.'});
+  add('audit', {title:'Supplier audit – Westbrook Nonwovens', type:'Supplier', standard:'Customer requirements', auditor:'David Chen', date:rel(-200), major:0, minor:1, obs:1, due:rel(-170), status:'Closed'});
+  add('audit', {title:'Retailer GMP audit (customer)', type:'Customer', standard:'Customer requirements', auditor:'Third-party auditor', date:rel(18), status:'Planned'});
+  add('audit', {title:'ISO 22716 surveillance audit', type:'Certification', standard:'ISO 22716 (Cosmetic GMP)', auditor:'Certification body', date:rel(64), status:'Planned'});
+
+  // Changes
+  add('change', {title:'Change preservative system in baby wipe lotion', type:'Formula', risk:'High', requester:'Rachel Kim', owner:'Maria Santos', reason:'Customer request for a phenoxyethanol-free formula.', impact:'Requires preservative efficacy testing (ISO 11930), 3-month accelerated stability, label/INCI update, safety assessment update, and MoCRA product listing update.', due:rel(75), status:'Under Review'});
+  add('change', {title:'Qualify Ridgeline Closures as second lid source', type:'Supplier / material', risk:'Medium', requester:'Kevin Tran', owner:'David Chen', reason:'Supply continuity.', impact:'First article inspection, seal-integrity trials (3 lots), supplier qualification.', due:rel(30), status:'Approved'});
+  add('change', {title:'Upgrade Line 3 heat-seal jaws', type:'Equipment', risk:'Medium', requester:'Samuel Okafor', owner:'James Walker', reason:'Recurring seal temperature drift (NCR history).', impact:'IQ/OQ/PQ, update PM schedule and SOP-PR-021.', due:rel(-4), status:'Implemented'});
+  add('change', {title:'Revise sampling plan in SOP-QC-010 to ANSI Z1.4', type:'Document', risk:'Low', requester:'David Chen', owner:'David Chen', reason:'Align AQL sampling with customer requirement.', impact:'Training of QC staff.', due:rel(-40), status:'Closed'});
+  persist();
+  return DB;
+}
+
+// ---------- rendering ----------
+const fmtVal = (mk, f, v, r) => {
+  if (v === '' || v == null) return '<span class="muted">—</span>';
+  if (f && f.t === 'date') return esc(fmtD(v));
+  if (f && f.t === 'ref') { const [m2, r2] = findAny(v); return r2 ? `<a href="#/m/${m2}/${encodeURIComponent(v)}" onclick="event.stopPropagation()">${esc(v)}</a>` : esc(v); }
+  if (f && f.t === 'status') return statusPill(mk, v);
+  return esc(v);
+};
+function statusPill(mk, v) {
+  const good = ['Closed', 'Effective', 'Released', 'Approved', 'Complete', 'Active'], bad = ['Rejected', 'Disqualified', 'Quarantine', 'Obsolete'], warn = ['Conditional', 'Findings Open', 'Pending Disposition', 'Pending Qualification', 'Effectiveness Check'];
+  const c = good.includes(v) ? 'ok' : bad.includes(v) ? 'bad' : warn.includes(v) ? 'warn' : 'info';
+  return `<span class="pill ${c}">${esc(v)}</span>`;
+}
+const fieldOf = (mk, k) => MODULES[mk].fields.find(f => f.k === k);
+function cell(mk, r, k) {
+  const m = MODULES[mk];
+  if (m.computed && m.computed[k]) return m.computed[k].f(r);
+  if (k === 'id') return `<span class="mono">${esc(r.id)}</span>`;
+  if (k === m.due) { const di = dueInfo(mk, r); const base = fmtVal(mk, fieldOf(mk, k), r[k]); if (!di) return base;
+    return `<span class="due ${di.cls}">${base}${di.n < 0 ? ` · ${-di.n}d overdue` : di.n <= 14 ? ` · ${di.n}d` : ''}</span>`; }
+  if (k === 'severity' || k === 'priority' || k === 'risk') { const v = r[k]; const c = {Critical:'bad', High:'bad', Major:'warn', Medium:'warn'}[v] || ''; return v ? `<span class="pill ${c}">${esc(v)}</span>` : '<span class="muted">—</span>'; }
+  return fmtVal(mk, fieldOf(mk, k), r[k], r);
+}
+function colLabel(mk, k) { const m = MODULES[mk]; if (m.computed && m.computed[k]) return m.computed[k].l; return COMMON_LABELS[k] || (fieldOf(mk, k) || {}).l || k; }
+
+function renderNav(route) {
+  const counts = {};
+  for (const mk in MODULES) counts[mk] = {open: recs(mk).filter(r => !isClosed(mk, r)).length, over: recs(mk).filter(r => { const d = dueInfo(mk, r); return d && d.n < 0; }).length};
+  let h = `<div class="brand"><b>◆ Diamond Wipes</b><span>Quality Management System</span></div>`;
+  for (const [g, items] of NAV) {
+    h += `<div class="navgroup">${g}</div>`;
+    for (const [path, name] of items) {
+      const mk = path.startsWith('m/') ? path.slice(2) : null;
+      let badge = '';
+      if (mk && ['ncr', 'capa', 'complaint', 'change'].includes(mk)) badge = counts[mk].over ? `<span class="n bad" title="overdue">${counts[mk].over}</span>` : counts[mk].open ? `<span class="n">${counts[mk].open}</span>` : '';
+      if (mk === 'lot') { const q = recs('lot').filter(r => !isClosed('lot', r)).length; badge = q ? `<span class="n">${q}</span>` : ''; }
+      const active = route === path || route.startsWith(path + '/');
+      h += `<a href="#/${path}" class="${active ? 'active' : ''}">${name}${badge}</a>`;
+    }
+  }
+  $('#nav').innerHTML = h;
+  $('#userSel').innerHTML = activePeople().map(p => `<option ${p.name === DB.settings.user ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+
+function route() {
+  const hash = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || 'dashboard';
+  renderNav(hash);
+  const parts = hash.split('/');
+  const main = $('#main'); window.scrollTo(0, 0);
+  let crumb = '';
+  if (parts[0] === 'm' && MODULES[parts[1]]) {
+    if (parts[2]) { crumb = `${MODULES[parts[1]].name} / ${parts.slice(2).join('/')}`; viewDetail(parts[1], parts.slice(2).join('/')); }
+    else { crumb = MODULES[parts[1]].name; viewList(parts[1]); }
+  } else if (parts[0] === 'matrix') { crumb = 'Training Matrix'; viewMatrix(); }
+  else if (parts[0] === 'log') { crumb = 'Audit Trail'; viewLog(); }
+  else if (parts[0] === 'manual') { crumb = 'Quality Manual'; viewManual(); }
+  else if (parts[0] === 'settings') { crumb = 'Settings'; viewSettings(); }
+  else { crumb = 'Dashboard'; viewDashboard(); }
+  $('#crumb').textContent = crumb;
+}
+
+// ---------- dashboard ----------
+function bars(obj) {
+  const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...entries.map(e => e[1]));
+  return entries.length ? `<div class="bars">${entries.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v / max * 100}%"></div></div><span class="num">${v}</span></div>`).join('')}</div>` : '<div class="empty">No data</div>';
+}
+function tally(arr, k) { const o = {}; arr.forEach(r => { if (r[k]) o[r[k]] = (o[r[k]] || 0) + 1; }); return o; }
+function viewDashboard() {
+  const open = mk => recs(mk).filter(r => !isClosed(mk, r));
+  const over = mk => open(mk).filter(r => { const d = dueInfo(mk, r); return d && d.n < 0; }).length;
+  const lots90 = recs('lot').filter(r => daysUntil(r.mfgDate) >= -90 && r.status !== 'Pending Results');
+  const rft = lots90.length ? Math.round(lots90.filter(r => !evalLot(r).fails.length).length / lots90.length * 100) : 100;
+  const tc = trainingCompliance();
+  const docsDue = recs('docs').filter(r => { const d = dueInfo('docs', r); return d && d.n <= 30; }).length;
+  const supAppr = recs('supplier').filter(r => r.status === 'Approved').length;
+  const kpi = (href, l, v, s, cls = '') => `<div class="card kpi" onclick="location.hash='${href}'"><div class="l">${l}</div><div class="v">${v}</div><div class="s ${cls}">${s}</div></div>`;
+
+  const aes = recs('complaint').filter(r => !isClosed('complaint', r) && mocraDeadline(r));
+  let alerts = aes.map(r => { const dl = mocraDeadline(r); const n = daysUntil(dl);
+    return `<div class="alert bad"><b>MoCRA serious adverse event</b>: <a href="#/m/complaint/${r.id}">${r.id}</a> ${esc(r.title)}. Report to FDA (MedWatch 3500A) by <b>${fmtD(dl)}</b> (${n < 0 ? `${-n} days OVERDUE` : `${n} days left`}).</div>`; }).join('');
+  const oos = recs('lot').filter(r => r.status === 'Quarantine');
+  if (oos.length) alerts += `<div class="alert warn"><b>${oos.length} lot(s) in quarantine</b>: ${oos.map(r => `<a href="#/m/lot/${r.id}">${r.id}</a>`).join(', ')}. Disposition is required before shipment.</div>`;
+
+  // attention list
+  const att = [];
+  for (const mk of ['ncr', 'capa', 'complaint', 'change', 'audit', 'docs', 'supplier']) for (const r of recs(mk)) { const d = dueInfo(mk, r); if (d && d.n <= 14) att.push({mk, r, d}); }
+  att.sort((a, b) => a.d.n - b.d.n);
+
+  const months = {}; for (let i = 5; i >= 0; i--) { const x = today(); x.setDate(1); x.setMonth(x.getMonth() - i); months[x.toLocaleDateString(undefined, {month:'short', year:'2-digit'})] = 0; }
+  recs('complaint').forEach(r => { const k = parseD(r.received).toLocaleDateString(undefined, {month:'short', year:'2-digit'}); if (k in months) months[k]++; });
+  const mmax = Math.max(1, ...Object.values(months));
+  const capaStages = {}; MODULES.capa.statuses.filter(s => s !== 'Closed').forEach(s => capaStages[s] = 0); open('capa').forEach(r => capaStages[r.status]++);
+
+  $('#main').innerHTML = `
+    <h1>Quality Dashboard</h1><p class="sub">Live view of the quality system as of ${fmtD(iso(today()))}.</p>
+    ${alerts}
+    <div class="grid g4" style="margin-bottom:16px">
+      ${kpi('#/m/ncr', 'Open NCRs', open('ncr').length, over('ncr') ? `${over('ncr')} overdue` : 'none overdue', over('ncr') ? 'bad' : 'ok')}
+      ${kpi('#/m/capa', 'Open CAPAs', open('capa').length, over('capa') ? `${over('capa')} overdue` : 'none overdue', over('capa') ? 'bad' : 'ok')}
+      ${kpi('#/m/complaint', 'Open complaints', open('complaint').length, `${recs('complaint').filter(r => daysUntil(r.received) >= -90).length} received in last 90 days`)}
+      ${kpi('#/m/lot', 'Lot right-first-time (90d)', rft + '%', `${lots90.length} lots tested · ${open('lot').length} awaiting disposition`, rft < 95 ? 'bad' : 'ok')}
+      ${kpi('#/matrix', 'Training compliance', tc.pct + '%', `${tc.req - tc.cur} trainings outstanding`, tc.pct < 90 ? 'bad' : 'ok')}
+      ${kpi('#/m/docs', 'Documents due review', docsDue, 'within 30 days or overdue', docsDue ? 'bad' : 'ok')}
+      ${kpi('#/m/supplier', 'Approved suppliers', `${supAppr}/${recs('supplier').length}`, `${over('supplier')} re-evaluations overdue`, over('supplier') ? 'bad' : 'ok')}
+      ${kpi('#/m/change', 'Open change controls', open('change').length, over('change') ? `${over('change')} past target` : 'on track', over('change') ? 'bad' : 'ok')}
+    </div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card"><h2>Needs attention (overdue or due within 14 days)</h2>
+        ${att.length ? `<table><tbody>${att.slice(0, 14).map(({mk, r, d}) => `<tr onclick="location.hash='#/m/${mk}/${encodeURIComponent(r.id)}'"><td class="mono">${esc(r.id)}</td><td>${esc(label(mk, r))}<div class="muted" style="font-size:12px">${MODULES[mk].singular}${MODULES[mk].dueLabel ? ' ' + MODULES[mk].dueLabel : ''}${r.owner ? ' · ' + esc(r.owner) : ''}</div></td><td class="due ${d.cls}" style="white-space:nowrap">${d.n < 0 ? `${-d.n}d overdue` : d.n === 0 ? 'due today' : `in ${d.n}d`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing due. Nice.</div>'}
+      </div>
+      <div class="card"><h2>Complaints per month</h2>
+        <div style="display:flex;align-items:flex-end;gap:14px;height:150px;padding:8px 4px 0">
+          ${Object.entries(months).map(([k, v]) => `<div style="flex:1;text-align:center"><div style="font-size:12px;margin-bottom:3px">${v}</div><div style="height:${v / mmax * 110}px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px"></div><div class="muted" style="font-size:11px;margin-top:4px">${k}</div></div>`).join('')}
+        </div>
+        <h2 style="margin-top:20px">Complaints by category (all time)</h2>${bars(tally(recs('complaint'), 'category'))}
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>NCRs by defect category</h2>${bars(tally(recs('ncr'), 'category'))}</div>
+      <div class="card"><h2>Open CAPAs by stage</h2>${bars(capaStages)}</div>
+    </div>`;
+}
+
+// ---------- list ----------
+const listState = {};
+function viewList(mk) {
+  const m = MODULES[mk]; const st = listState[mk] || (listState[mk] = {q:'', status:'', openOnly:!['docs', 'supplier', 'people', 'training', 'lot'].includes(mk), sort:null, dir:1});
+  $('#main').innerHTML = `
+    <div class="row" style="margin-bottom:14px"><div><h1>${m.name}</h1></div><div class="spacer"></div>
+      <button class="noprint" onclick="exportCSV('${mk}')">Export CSV</button>
+      <button class="primary noprint" onclick="openForm('${mk}')">+ New ${m.singular}</button></div>
+    <div class="row filters noprint" style="margin-bottom:12px">
+      <input type="search" id="fq" placeholder="Search…" value="${esc(st.q)}">
+      <select id="fs"><option value="">All statuses</option>${m.statuses.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      ${m.closed.length && m.statuses.length > 1 ? `<label class="chk"><input type="checkbox" id="fo" ${st.openOnly ? 'checked' : ''}> Hide ${m.closed.join(' / ').toLowerCase()}</label>` : ''}
+      <span class="spacer"></span><span class="muted" id="fcount"></span>
+    </div>
+    <div class="tablewrap"><table><thead><tr>${m.cols.map(k => `<th data-k="${k}">${esc(colLabel(mk, k))}${st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw = () => {
+    const q = st.q.toLowerCase();
+    let rows = recs(mk).filter(r => (!st.status || r.status === st.status) && (!st.openOnly || st.status || !isClosed(mk, r)) && (!q || Object.values(r).join(' ').toLowerCase().includes(q)));
+    if (st.sort) rows.sort((a, b) => String(a[st.sort] ?? '').localeCompare(String(b[st.sort] ?? ''), undefined, {numeric:true}) * st.dir);
+    else rows.reverse();
+    $('#fcount').textContent = `${rows.length} of ${recs(mk).length}`;
+    $('#tb').innerHTML = rows.length ? rows.map(r => `<tr onclick="location.hash='#/m/${mk}/${encodeURIComponent(r.id)}'">${m.cols.map(k => `<td>${cell(mk, r, k)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${m.cols.length}" class="empty">No records match.</td></tr>`;
+  };
+  $('#fq').oninput = e => { st.q = e.target.value; draw(); };
+  $('#fs').onchange = e => { st.status = e.target.value; draw(); };
+  if ($('#fo')) $('#fo').onchange = e => { st.openOnly = e.target.checked; draw(); };
+  document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } viewList(mk); });
+  draw();
+}
+
+// ---------- detail ----------
+function viewDetail(mk, id) {
+  const m = MODULES[mk]; const r = find(mk, id);
+  if (!r) { $('#main').innerHTML = `<div class="empty">Record ${esc(id)} not found. <a href="#/m/${mk}">Back to ${m.name}</a></div>`; return; }
+  const di = dueInfo(mk, r);
+  let banners = '';
+  if (mk === 'complaint') { const dl = mocraDeadline(r); if (dl) banners += `<div class="alert bad"><b>Serious adverse event (MoCRA §605)</b>: submit to FDA within 15 business days of receipt, by <b>${fmtD(dl)}</b>. Keep AE records for 6 years.</div>`; }
+  if (mk === 'lot') { const e = evalLot(r); const p = e.spec;
+    banners += e.fails.length ? `<div class="alert bad"><b>Out of specification:</b> ${esc(e.fails.join(', '))}. The lot cannot be released. Raise an NCR and investigate.</div>` : e.pending ? `<div class="alert info">Results pending. Release is blocked until all tests are entered.</div>` : `<div class="alert info" style="background:var(--ok-bg);border-color:#b9e2c9;color:#145c33">All results within specification.</div>`;
+    if (p) banners += `<div class="card" style="margin-bottom:16px"><b>Specification: ${esc(p.name)}</b> <span class="muted">(${esc(p.cat)})</span><div class="muted" style="margin-top:4px">pH ${p.ph[0]}–${p.ph[1]} · add-on ${p.addOn[0]}–${p.addOn[1]}% · count ≥ ${p.count} · seal: Pass · TAMC ≤ ${p.tamc} cfu/g · specified organisms: Absent</div></div>`; }
+  if (di && di.n < 0) banners += `<div class="alert warn">This ${m.singular} is <b>${-di.n} days overdue</b>.</div>`;
+
+  const actions = [];
+  if (mk === 'ncr' || mk === 'complaint' || mk === 'audit') actions.push(`<button onclick="raiseCapa('${mk}','${esc(r.id)}')">Raise CAPA</button>`);
+  if (mk === 'lot' && evalLot(r).fails.length) actions.push(`<button onclick="raiseNcrFromLot('${esc(r.id)}')">Raise NCR</button>`);
+  if (mk === 'docs') actions.push(`<button onclick="reviseDoc('${esc(r.id)}')">Start new revision</button>`);
+
+  const linked = [];
+  for (const mk2 in MODULES) for (const r2 of recs(mk2)) for (const f of MODULES[mk2].fields) if (f.t === 'ref' && r2[f.k] === r.id && r2 !== r) linked.push([mk2, r2]);
+  if (mk === 'lot') for (const mk2 of ['ncr', 'complaint']) recs(mk2).filter(x => x.lot === r.id).forEach(x => linked.push([mk2, x]));
+  if (mk === 'people') recs('training').filter(t => t.person === r.name).forEach(t => linked.push(['training', t]));
+  const hist = DB.audit.filter(e => e.module === mk && e.id === r.id).slice().reverse();
+
+  $('#main').innerHTML = `
+    <div class="row" style="margin-bottom:6px"><a href="#/m/${mk}" class="muted noprint">← ${m.name}</a></div>
+    <div class="row" style="margin-bottom:16px"><div><h1><span class="mono" style="font-size:18px">${esc(r.id)}</span> · ${esc(label(mk, r))}</h1>
+      <div class="row">${statusPill(mk, r.status)}${di ? `<span class="due ${di.cls}">Due ${fmtD(di.date)}</span>` : ''}</div></div>
+      <div class="spacer"></div><div class="row noprint">${actions.join('')}<button onclick="window.print()">Print</button><button class="primary" onclick="openForm('${mk}','${esc(r.id)}')">Edit</button></div></div>
+    ${banners}
+    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)">
+      <div class="card detail"><dl>${m.fields.map(f => `<div class="${f.full ? 'full' : ''}"><dt>${esc(f.l)}</dt><dd>${fmtVal(mk, f, r[f.k], r)}</dd></div>`).join('')}</dl></div>
+      <div>
+        <div class="card" style="margin-bottom:16px"><h2>Linked records</h2>${linked.length ? `<ul style="padding-left:18px;margin:0">${linked.map(([mk2, r2]) => `<li><a href="#/m/${mk2}/${encodeURIComponent(r2.id)}">${esc(r2.id)}</a> ${esc(label(mk2, r2))} ${statusPill(mk2, r2.status)}</li>`).join('')}</ul>` : '<div class="muted">None</div>'}</div>
+        <div class="card"><h2>History</h2><ul class="hist" style="padding-left:18px;margin:0">${hist.map(e => `<li><b>${esc(e.action)}</b> by ${esc(e.user)}<br><span class="muted">${fmtStamp(e.ts)}</span>${e.sign ? `<br><span class="sig">✔ E-signed: ${esc(e.sign)}</span>` : ''}${e.changes ? `<div class="muted" style="font-size:12px">${e.changes.map(c => `${esc(c.f)}: “${esc(c.from || '—')}” → “${esc(c.to || '—')}”`).join('<br>')}</div>` : ''}</li>`).join('')}</ul></div>
+      </div>
+    </div>`;
+}
+
+// ---------- form ----------
+function openForm(mk, id, prefill = {}) {
+  const m = MODULES[mk]; const r = id ? find(mk, id) : null;
+  const v = r ? {...r} : {status:m.statuses[0], ...prefill};
+  const people = activePeople().map(p => p.name);
+  const input = f => {
+    const val = v[f.k] ?? ''; const name = `name="${f.k}" id="f_${f.k}"`;
+    if (f.t === 'textarea') return `<textarea ${name}>${esc(val)}</textarea>`;
+    if (f.t === 'select' || f.t === 'user' || f.t === 'status' || f.t === 'ref') {
+      let opts = f.t === 'user' ? people : f.t === 'status' ? m.statuses : f.o || [];
+      let html = '';
+      if (f.t === 'ref') html = f.ref.map(rm => `<optgroup label="${esc(MODULES[rm].name)}">${recs(rm).slice().reverse().map(x => `<option value="${esc(x.id)}" ${x.id === val ? 'selected' : ''}>${esc(x.id)} — ${esc(label(rm, x).slice(0, 60))}</option>`).join('')}</optgroup>`).join('');
+      else { if (val && !opts.includes(val)) opts = [val, ...opts]; html = opts.map(o => `<option ${o === val ? 'selected' : ''} value="${esc(o)}">${esc(o || '—')}</option>`).join(''); }
+      const blank = f.t !== 'status' && !(f.o && f.o[0] === '') ? `<option value="">—</option>` : '';
+      return `<select ${name}>${blank}${html}</select>`;
+    }
+    const ro = r && m.idFrom === f.k ? 'readonly style="background:#f3f5f8"' : '';
+    return `<input ${name} type="${f.t === 'number' ? 'number' : f.t === 'date' ? 'date' : 'text'}" ${f.t === 'number' ? 'step="any"' : ''} value="${esc(val)}" ${ro}>`;
+  };
+  const scrim = document.createElement('div'); scrim.className = 'scrim';
+  scrim.innerHTML = `<form class="modal" autocomplete="off"><header><h2>${r ? 'Edit' : 'New'} ${m.singular}${r ? ` · <span class="mono">${esc(r.id)}</span>` : ''}</h2><button type="button" class="sm" data-x>✕</button></header>
+    <div class="body">${m.fields.map(f => `<div class="f ${f.full ? 'full' : ''}"><label for="f_${f.k}" class="${f.req ? 'req' : ''}">${esc(f.l)}</label>${input(f)}${f.help ? `<div class="help">${esc(f.help)}</div>` : ''}</div>`).join('')}
+      <div class="signbox" id="signbox"><label><input type="checkbox" id="signchk"> <span>I, <b>${esc(DB.settings.user)}</b>, approve this status change to <b id="signto"></b>. This electronic signature is the legally binding equivalent of my handwritten signature.</span></label></div>
+    </div>
+    <footer><span class="err" id="ferr"></span>${r ? `<button type="button" class="danger" data-del>Delete</button>` : ''}<button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></footer></form>`;
+  document.body.appendChild(scrim);
+  const close = () => scrim.remove();
+  scrim.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+  scrim.onmousedown = e => { if (e.target === scrim) close(); };
+  const stSel = $('#f_status', scrim);
+  const syncSign = () => { const need = (m.sign || []).includes(stSel.value) && (!r || r.status !== stSel.value); $('#signbox', scrim).classList.toggle('on', need); $('#signto', scrim).textContent = stSel.value; };
+  stSel.onchange = syncSign; syncSign();
+  if (mk === 'training') $('#f_doc', scrim).onchange = e => { const d = find('docs', e.target.value); if (d) $('#f_rev', scrim).value = d.rev; };
+  const del = scrim.querySelector('[data-del]');
+  if (del) del.onclick = () => { if (!confirm(`Delete ${r.id}? This is recorded in the audit trail. In a GMP environment, prefer setting the status to closed or obsolete.`)) return;
+    DB.records[mk] = recs(mk).filter(x => x !== r); logEvent({module:mk, id:r.id, action:'Deleted'}); persist(); close(); toast(`${r.id} deleted`); location.hash = `#/m/${mk}`; route(); };
+  $('form', scrim).onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target); const nv = {};
+    m.fields.forEach(f => { nv[f.k] = (fd.get(f.k) ?? '').toString().trim(); });
+    const err = msg => { $('#ferr', scrim).textContent = msg; return false; };
+    const miss = m.fields.filter(f => f.req && !nv[f.k]); if (miss.length) return err('Required: ' + miss.map(f => f.l).join(', '));
+    if (!r && m.idFrom && find(mk, nv[m.idFrom])) return err(`${nv[m.idFrom]} already exists.`);
+    if (mk === 'lot' && nv.status === 'Released') { const ev = evalLot(nv); if (ev.fails.length) return err(`Cannot release: OOS (${ev.fails.join(', ')}).`); if (ev.pending) return err('Cannot release: test results incomplete.'); }
+    if (mk === 'capa' && nv.status === 'Closed' && nv.effResult !== 'Effective') return err('A CAPA can only be closed after the effectiveness check is recorded as Effective.');
+    if (mk === 'ncr' && nv.status === 'Closed' && (!nv.disposition || nv.disposition === 'Pending')) return err('Record a disposition before closing the NCR.');
+    if (mk === 'docs' && nv.status === 'Effective' && !nv.effective) nv.effective = iso(today());
+    if (mk === 'people' && r && r.name !== nv.name) return err('Names are referenced by records. Add a new person and set this one to Inactive instead.');
+    const needSign = (m.sign || []).includes(nv.status) && (!r || r.status !== nv.status);
+    if (needSign && !$('#signchk', scrim).checked) return err('Tick the e-signature box to approve this status change.');
+    const sign = needSign ? `${DB.settings.user} – ${nv.status}` : null;
+    if (r) {
+      const changes = m.fields.filter(f => (r[f.k] ?? '') !== nv[f.k]).map(f => ({f:f.l, from:r[f.k] ?? '', to:nv[f.k]}));
+      if (!changes.length) { close(); return; }
+      Object.assign(r, nv); logEvent({module:mk, id:r.id, action:'Updated', changes, sign}); persist(); close(); toast('Saved'); route();
+    } else {
+      const rec = {...nv}; rec.id = m.idFrom ? nv[m.idFrom] : nextId(mk); recs(mk).push(rec);
+      logEvent({module:mk, id:rec.id, action:'Created', sign}); persist(); close(); toast(`${rec.id} created`);
+      location.hash = `#/m/${mk}/${encodeURIComponent(rec.id)}`;
+    }
+  };
+  setTimeout(() => { const first = scrim.querySelector('input:not([readonly]),select,textarea'); if (first) first.focus(); }, 30);
+}
+function raiseCapa(mk, id) {
+  const r = find(mk, id);
+  openForm('capa', null, {source:{ncr:'NCR', complaint:'Complaint', audit:'Audit finding'}[mk], sourceRef:id, title:r.title, problem:r.description || r.summary || r.title, priority:r.severity === 'Critical' || r.serious === 'Yes' ? 'High' : 'Medium', owner:r.owner || '', due:rel(30), effResult:'Pending'});
+}
+function raiseNcrFromLot(id) {
+  const r = find('lot', id); const e = evalLot(r);
+  openForm('ncr', null, {title:`OOS ${e.fails.join(', ')} – lot ${id}`, found:iso(today()), product:r.product, lot:id, category:e.fails.some(f => f === 'TAMC' || f === 'pathogens') ? 'Microbiological' : e.fails.includes('seal') ? 'Seal integrity' : e.fails.includes('count') ? 'Count' : e.fails.includes('pH') ? 'pH / chemistry' : 'Lotion add-on', severity:e.fails.includes('pathogens') ? 'Critical' : 'Major', description:`Release testing results out of specification: ${e.fails.join(', ')}.`, containment:'Lot placed in quarantine.', disposition:'Pending', owner:'Maria Santos', due:rel(14)});
+}
+function reviseDoc(id) {
+  const d = find('docs', id);
+  const next = /^[A-Y]$/.test(d.rev) ? String.fromCharCode(d.rev.charCodeAt(0) + 1) : /^\d+$/.test(d.rev) ? String(+d.rev + 1) : d.rev + '.1';
+  if (!confirm(`Start revision ${next} of ${id}? The status changes to Draft. Training on the new revision is required once it is Effective.`)) return;
+  const changes = [{f:'Revision', from:d.rev, to:next}, {f:'Status', from:d.status, to:'Draft'}];
+  d.rev = next; d.status = 'Draft'; d.effective = ''; logEvent({module:'docs', id, action:'New revision started', changes}); persist(); route();
+}
+
+// ---------- training matrix ----------
+function viewMatrix() {
+  const docs = recs('docs').filter(d => d.status === 'Effective');
+  const ppl = activePeople().slice().sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name));
+  const tc = trainingCompliance();
+  $('#main').innerHTML = `<div class="row"><h1>Training Matrix</h1><div class="spacer"></div><button class="noprint" onclick="window.print()">Print</button></div>
+    <p class="sub">Required training is based on each Effective document's “Training required for” setting and each employee's department. Overall compliance: <b>${tc.pct}%</b> (${tc.cur}/${tc.req}). Click a red or amber cell to record training.</p>
+    <p class="legend"><span style="color:var(--ok)"><b>✓</b> trained on current revision</span><span style="color:var(--warn)"><b>↻</b> trained on an older revision</span><span style="color:var(--bad)"><b>✗</b> not trained</span><span class="muted">· not required</span></p>
+    <div class="tablewrap"><table class="matrix"><thead><tr><th>Employee</th><th>Dept</th><th>%</th>${docs.map(d => `<th class="rot" title="${esc(d.title)}"><div>${esc(d.id)} <span class="muted">rev ${esc(d.rev)}</span></div></th>`).join('')}</tr></thead>
+    <tbody>${ppl.map(p => { let req = 0, cur = 0; const cells = docs.map(d => { const s = trainingStatus(p, d); if (s !== 'na') { req++; if (s === 'cur') cur++; }
+      return `<td class="c ${s}" data-p="${esc(p.name)}" data-d="${esc(d.id)}" title="${esc(p.name)} · ${esc(d.id)} ${esc(d.title)}">${{cur:'✓', old:'↻', miss:'✗', na:'·'}[s]}</td>`; }).join('');
+      const pct = req ? Math.round(cur / req * 100) : 100;
+      return `<tr><td><a href="#/m/people/${encodeURIComponent(p.id)}">${esc(p.name)}</a><div class="muted" style="font-size:12px">${esc(p.role || '')}</div></td><td>${esc(p.dept)}</td><td class="${pct < 100 ? 'due ' + (pct < 80 ? 'bad' : 'warn') : ''}">${pct}%</td>${cells}</tr>`; }).join('')}</tbody></table></div>`;
+  document.querySelectorAll('.matrix td.c.miss, .matrix td.c.old').forEach(td => td.onclick = () => {
+    const d = find('docs', td.dataset.d); openForm('training', null, {person:td.dataset.p, doc:d.id, rev:d.rev, date:iso(today()), trainer:DB.settings.user, method:'Read & understand', status:'Complete'});
+  });
+}
+
+// ---------- audit trail ----------
+function viewLog() {
+  const rows = DB.audit.filter(e => !e.user.startsWith('System')).slice().reverse();
+  $('#main').innerHTML = `<h1>Audit Trail</h1><p class="sub">Every create, change, deletion and e-signature, with user and timestamp. Entries can't be edited. Sample-data creation is hidden.</p>
+    <div class="row filters noprint" style="margin-bottom:12px"><input type="search" id="lq" placeholder="Filter by record, user, field…"></div>
+    <div class="tablewrap"><table><thead><tr><th>When</th><th>User</th><th>Record</th><th>Action</th><th>Details</th></tr></thead><tbody id="lb"></tbody></table></div>`;
+  const draw = q => { q = (q || '').toLowerCase(); const f = rows.filter(e => !q || JSON.stringify(e).toLowerCase().includes(q)).slice(0, 500);
+    $('#lb').innerHTML = f.length ? f.map(e => `<tr onclick="location.hash='#/m/${e.module}/${encodeURIComponent(e.id)}'"><td style="white-space:nowrap">${fmtStamp(e.ts)}</td><td>${esc(e.user)}</td><td class="mono">${esc(e.id)}</td><td>${esc(e.action)}${e.sign ? ' <span class="pill ok">e-signed</span>' : ''}</td><td class="muted" style="font-size:12px">${(e.changes || []).map(c => `${esc(c.f)}: ${esc(c.from || '—')} → ${esc(c.to || '—')}`).join('<br>')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No activity yet. Changes you make appear here.</td></tr>'; };
+  $('#lq').oninput = e => draw(e.target.value); draw('');
+}
+
+// ---------- quality manual ----------
+function viewManual() {
+  $('#main').innerHTML = `<div class="card manual">
+  <div class="row"><h1>Quality Manual: overview</h1><div class="spacer"></div><button class="noprint" onclick="window.print()">Print</button></div>
+  <p class="muted">Summary of the controlled Quality Manual. The approved master is <a href="#/m/docs/QM-001">QM-001</a>.</p>
+  <h2>1. Quality policy</h2>
+  <p>Diamond Wipes makes safe, effective and consistent wet wipes that meet customer, consumer and regulatory requirements. We are committed to good manufacturing practice, preventing defects rather than detecting them, listening to customer feedback, and improving our quality management system continually.</p>
+  <h2>2. Scope</h2>
+  <p>Design transfer, purchasing, lotion compounding, converting, packaging, testing, release, storage and distribution of cosmetic wet wipes, OTC drug wipes (e.g. hand sanitizing and antibacterial wipes) and non-cosmetic wipes, including private-label manufacturing for retail customers.</p>
+  <h2>3. Applicable requirements</h2>
+  <ul>
+    <li><b>ISO 22716:2007</b>: Cosmetics GMP (cosmetic wipes).</li>
+    <li><b>21 CFR Parts 210 & 211</b>: cGMP for finished pharmaceuticals (OTC drug wipes), plus 21 CFR 201 labeling and OTC monographs.</li>
+    <li><b>Modernization of Cosmetics Regulation Act (MoCRA, 2022)</b>: facility registration, product listing, safety substantiation, serious adverse event reporting within 15 business days, and record retention.</li>
+    <li><b>ISO 9001:2015</b>: QMS framework (process approach, risk-based thinking, management review).</li>
+    <li><b>ISO 17516 / ISO 11930 / USP &lt;61&gt; &lt;62&gt;</b>: microbiological limits, preservative efficacy, and microbial testing.</li>
+    <li>Customer and retailer quality requirements and private-label specifications.</li>
+  </ul>
+  <h2>4. Core quality process</h2>
+  <div class="flow"><span>Supplier qualification</span><i>→</i><span>Receiving & quarantine</span><i>→</i><span>Lotion compounding</span><i>→</i><span>Converting & packaging</span><i>→</i><span>In-process checks</span><i>→</i><span>Release testing</span><i>→</i><span>QA disposition</span><i>→</i><span>Distribution</span></div>
+  <div class="flow"><span>Complaint / NCR / audit finding</span><i>→</i><span>Containment</span><i>→</i><span>Root cause</span><i>→</i><span>CAPA</span><i>→</i><span>Effectiveness check</span><i>→</i><span>Management review</span></div>
+  <h2>5. Documentation hierarchy</h2>
+  <ol><li>Quality Manual & Quality Policy</li><li>Standard Operating Procedures (SOP)</li><li>Work instructions, specifications & master batch records</li><li>Forms, logs and completed records</li></ol>
+  <p>Documents are approved by QA before use, reviewed at least every two years, and controlled so that only current revisions are at points of use. Records are kept for at least lot expiry + 1 year (OTC) and 6 years for adverse-event records (MoCRA).</p>
+  <h2>6. Responsibilities</h2>
+  <ul>
+    <li><b>Plant Manager</b>: provides resources, chairs management review, owns quality objectives.</li>
+    <li><b>QA Manager</b>: owns the QMS, approves documents, has sole authority for lot release and rejection, and manages CAPA.</li>
+    <li><b>QC</b>: tests incoming, in-process and finished product, and runs the micro lab and retains.</li>
+    <li><b>Regulatory Affairs</b>: owns MoCRA registration and listing, labeling compliance, and AE assessment and reporting.</li>
+    <li><b>Production</b>: follows batch records and SOPs, does line clearance, and reports nonconformances immediately.</li>
+    <li><b>Warehouse</b>: receives and quarantines material, keeps FEFO, and segregates rejected material.</li>
+    <li><b>Maintenance</b>: preventive maintenance, calibration and equipment qualification.</li>
+  </ul>
+  <h2>7. Quality objectives (current year)</h2>
+  <ul><li>Lot right-first-time ≥ 97%</li><li>Complaints &lt; 2 per million units shipped</li><li>Zero overdue CAPAs older than 30 days</li><li>Training compliance ≥ 95%</li><li>100% of high-risk suppliers audited within 3 years</li></ul>
+  <p>Track these on the <a href="#/dashboard">dashboard</a>.</p>
+  <h2>8. Management review</h2>
+  <p>Held quarterly. Inputs: audit results, complaint and AE trends, NCR and CAPA status, lot release performance, supplier performance, training, changes affecting the QMS, regulatory updates, and resource needs. Outputs are recorded as CAPAs or change controls.</p>
+  </div>`;
+}
+
+// ---------- settings ----------
+function viewSettings() {
+  $('#main').innerHTML = `<h1>Settings</h1><p class="sub">Data is saved in this browser only. Export regularly for backup, or to move the data to another computer.</p>
+  <div class="grid g2">
+    <div class="card"><h2>Data</h2><div class="row">
+      <button onclick="exportJSON()">Export all data (JSON)</button>
+      <label class="btn">Import JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this.files[0])"></label>
+      <button class="danger" onclick="resetData()">Reset to sample data</button>
+      <button class="danger" onclick="clearData()">Start empty</button></div>
+      <p class="muted" style="margin-top:12px">“Start empty” keeps personnel and documents and removes everything else, so you can start using the system for real.</p></div>
+    <div class="card"><h2>About e-signatures & audit trail</h2><p class="muted" style="margin:0">Status changes that approve, release, reject or close a record need an electronic signature from the signed-in user. Every change is written to the audit trail. For full 21 CFR Part 11 compliance, host this on a validated server with unique user logins (see README).</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Finished product specifications (used by Batch Release)</h2>
+    <table><thead><tr><th>Product</th><th>pH</th><th>Add-on %</th><th>Min count</th><th>TAMC ≤ cfu/g</th><th>Basis</th></tr></thead><tbody>
+    ${PRODUCTS.map(p => `<tr style="cursor:default"><td>${esc(p.name)}</td><td>${p.ph.join('–')}</td><td>${p.addOn.join('–')}</td><td>${p.count}</td><td>${p.tamc}</td><td class="muted">${esc(p.cat)}</td></tr>`).join('')}</tbody></table>
+    <p class="muted">To change specifications, edit the <code>PRODUCTS</code> table at the top of the script in <code>qms/index.html</code> under change control.</p></div>`;
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+function exportJSON() { download(`diamond-wipes-qms-${iso(today())}.json`, JSON.stringify(DB, null, 2), 'application/json'); }
+function importJSON(file) { if (!file) return; file.text().then(t => { const j = JSON.parse(t); if (!j.records) throw 0; if (!confirm('Replace all current data with the imported file?')) return; DB = j; DB.audit.push({ts:nowStamp(), user:DB.settings.user, module:'', id:'', action:'Data imported'}); persist(); toast('Imported'); route(); }).catch(() => alert('Not a valid QMS export file.')); }
+function resetData() { if (confirm('Replace ALL data with the sample data set?')) { localStorage.removeItem(KEY); DB = seed(); location.hash = '#/dashboard'; route(); toast('Sample data loaded'); } }
+function clearData() { if (!confirm('Remove all records except personnel and documents? Export first if you need a backup.')) return;
+  for (const mk in MODULES) if (!['people', 'docs'].includes(mk)) DB.records[mk] = [];
+  DB.counters = {people:DB.counters.people}; DB.audit = DB.audit.filter(e => ['people', 'docs'].includes(e.module)); logEvent({module:'', id:'', action:'Records cleared'}); persist(); location.hash = '#/dashboard'; route(); }
+function exportCSV(mk) {
+  const m = MODULES[mk]; const keys = ['id', ...m.fields.map(f => f.k).filter(k => k !== 'id')];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [keys.map(k => q(colLabel(mk, k))).join(','), ...recs(mk).map(r => keys.map(k => q(r[k])).join(','))];
+  download(`${mk}-${iso(today())}.csv`, lines.join('\n'), 'text/csv');
+}
+
+// ---------- boot ----------
+DB = load();
+$('#userSel').onchange = e => { DB.settings.user = e.target.value; persist(); toast(`Signed in as ${e.target.value}`); };
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
